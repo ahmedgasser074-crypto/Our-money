@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Our Money</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Our Money"><meta name="theme-color" content="#0e5c4a">
+<link rel="apple-touch-icon" id="ic">
+<style>
+:root{--bg:#f2f3ef;--card:#fff;--tx:#17211c;--mut:#667069;--line:#e3e6e0;--pos:#17803d;--neg:#c93a2e;--neu:#51606b;--acc:#0e5c4a;--hero:#0e5c4a;--warn:#fde9b8;--warntx:#6b4a00;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1512;--card:#18201c;--tx:#eaf0ec;--mut:#92a099;--line:#2a342f;--pos:#4cd17f;--neg:#ff7d70;--neu:#a6b5c0;--acc:#5fd0ad;--hero:#12392f;--warn:#4a3a10;--warntx:#ffd980;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;padding:env(safe-area-inset-top,0px) 0 150px}
+#app{max-width:520px;margin:0 auto;padding:14px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.top b{font-size:18px}
+button,select,input{font:inherit;color:inherit}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:6px 12px;cursor:pointer;font-size:14px}
+.chip.on{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+.banner{background:var(--warn);color:var(--warntx);border-radius:12px;padding:10px 12px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.07)}
+.hero{background:var(--hero);color:#fff;padding:22px 18px}.hero small{opacity:.8}.hero .big{font-size:36px;font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}.grid .card{margin:0}
+.k{color:var(--mut);font-size:13px}.big2{font-size:22px;font-weight:700}
+.line{display:flex;justify-content:space-between;font-size:14px;color:var(--mut);margin-top:4px}
+h3{margin:18px 0 8px;font-size:16px}
+.r{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.r:last-child{border:0}.r small{display:block;color:var(--mut);font-size:12.5px}.r span{white-space:nowrap;font-weight:600}
+.r.dl{opacity:.5;text-decoration:line-through}
+.pos{color:var(--pos)}.neg{color:var(--neg)}.neu{color:var(--neu)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;border:0;background:none;padding:8px;font-size:13px;color:var(--mut);cursor:pointer}nav button.on{color:var(--acc);font-weight:700}
+.fab{position:fixed;right:18px;bottom:calc(74px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border-radius:50%;border:0;background:var(--acc);color:var(--bg);font-size:32px;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer}
+#sh{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:9}#sh.on{display:flex}
+#sh>div{background:var(--card);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));max-height:88vh;overflow:auto}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+input,select{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+.btn{width:100%;padding:14px;border-radius:14px;border:0;background:var(--acc);color:var(--bg);font-weight:700;margin-top:14px;cursor:pointer}
+.btn:disabled{opacity:.5}.btn.alt{background:var(--bg);color:var(--tx);border:1px solid var(--line)}.btn.del{background:var(--neg);color:#fff}
+.err{color:var(--neg);font-size:14px;margin-top:8px;min-height:18px}
+.fl{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.note{font-size:12.5px;color:var(--mut)}
+</style></head><body>
+<div id="app"></div><div id="sh"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
+<script>
+const SB_URL="https://tfgqcltojsxnwtmmalnt.supabase.co",SB_KEY="sb_publishable_n6hd_sUbdNpP90RXYISsUg_tkjZa7SR";
+const ACC=[["mc","Ahmed’s Card"],["mh","Ahmed’s Cash"],["wc","Zozo’s Card"],["wh","Zozo’s Cash"],["em","Emergency Fund"]];
+const NM=Object.fromEntries(ACC),PER=["mc","mh","wc","wh"],ALL=ACC.map(a=>a[0]),$=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const f=n=>Number(n).toLocaleString("en-US",{maximumFractionDigits:2}),cap=s=>s[0].toUpperCase()+s.slice(1);
+const dt=x=>new Date(x).toLocaleString("en-GB",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
+const mk=x=>{const d=new Date(x);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")};
+const toISO=v=>v?new Date(v).toISOString():new Date().toISOString();
+const lcl=d=>new Date(new Date(d)-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16);
+const opts=(ids,v)=>ids.map(i=>`<option value="${i}" ${i===v?"selected":""}>${NM[i]}</option>`).join("");
+const U={ready:false,me:null,tab:"home",flt:"all",q:"",who:"all",acc:"all",admin:false,exp:0,ov:null,m:null,tx:[],audit:[],cid:null,busy:false,hasPin:false};
+let sb;
+const live=()=>U.tx.filter(x=>!x.del);
+const bal=(id,cut)=>live().reduce((s,x)=>(cut&&x.at>cut)?s:s+(x.to===id?x.amount:0)-(x.from===id?x.amount:0),0);
+const avail=c=>PER.reduce((s,i)=>s+bal(i,c),0);
+const sorted=a=>[...a].sort((p,q)=>q.at.localeCompare(p.at));
+async function load(){const [t,p]=await Promise.all([sb.from("transactions").select("*").order("occurred_at",{ascending:false}).range(0,4999),sb.from("profiles").select("user_id,name")]);
+if(t.error){U.err=t.error.message;return}const nm=Object.fromEntries((p.data||[]).map(x=>[x.user_id,x.name]));
+U.tx=t.data.map(x=>({id:x.id,type:x.type,amount:+x.amount,from:x.from_account,to:x.to_account,desc:x.description,at:new Date(x.occurred_at).toISOString(),created:x.created_at,by:nm[x.created_by]||"",del:x.is_deleted}));U.err=null}
+async function refresh(){await load();render()}
+async function loadAudit(){const r=await sb.from("audit_log").select("*").order("at",{ascending:false}).limit(100);U.audit=r.data||[];render()}
+async function boot(){try{sb=supabase.createClient(SB_URL,SB_KEY);const {data:{session}}=await sb.auth.getSession();
+if(session){const r=await sb.rpc("my_profile");if(r.data&&r.data.length){U.me=r.data[0].name;U.hasPin=r.data[0].has_pin;await load();
+sb.channel("tx").on("postgres_changes",{event:"*",schema:"public",table:"transactions"},refresh).subscribe()}else U.bad="This account isn’t linked to the household."}}
+catch(e){U.bad="Couldn’t connect. Check your internet and reload."}U.ready=true;render()}
+async function signin(){const r=await sb.auth.signInWithPassword({email:$("#em").value.trim(),password:$("#pw").value});if(r.error){$("#e").textContent=r.error.message;return}location.reload()}
+async function signout(){await sb.auth.signOut();location.reload()}
+function sheet(h){const s=$("#sh");if(!h){s.className="";s.innerHTML="";U.ov=null;return}s.innerHTML="<div>"+h+"</div>";s.className="on"}
+$("#sh").addEventListener("click",e=>{if(e.target.id==="sh")sheet()});
+async function post(o){if(U.busy)return"Saving…";U.busy=true;
+const r=await sb.rpc("add_tx",{p_type:o.type,p_amount:o.amount,p_from:o.from||null,p_to:o.to||null,p_desc:o.desc||"",p_at:o.at,p_client:U.cid,p_override:!!o.from&&U.ov===o.from});U.busy=false;
+if(r.error){const m=r.error.message;if(U.admin&&/Not enough/.test(m)){U.ov=o.from;return m+". Tap Save again to override (admin)."}return m}
+U.ov=null;await refresh();return null}
+function choose(){sheet(`<h3>New transaction</h3><button class="btn" style="background:var(--neg);color:#fff" onclick="form('expense')">Expense</button><button class="btn" style="background:var(--pos);color:#fff" onclick="form('income')">Income</button><button class="btn alt" onclick="form('transfer')">Transfer</button>`)}
+function form(k){U.cid=crypto.randomUUID();U.ov=null;const a=ACC.map(x=>x[0]),mine=U.me==="Ahmed";let src="";try{src=localStorage.getItem("src")}catch(e){}
+let b=`<label>${k==="expense"?"Paid":"Amount"} (EGP)</label><input id="a" inputmode="decimal" placeholder="0" autofocus>`;
+if(k==="expense")b+=`<label>For (optional)</label><input id="d" placeholder="Coffee, Uber, Rent…"><label>Payment source</label><select id="s">${opts(["mc","mh","wc","wh","em"],src||(mine?"mc":"wc"))}</select>`;
+if(k==="income")b+=`<label>Received by</label><select id="s"><option value="m" ${mine?"selected":""}>Ahmed</option><option value="w" ${mine?"":"selected"}>Zozo</option></select><label>Into</label><select id="t"><option value="c">Card</option><option value="h">Cash</option></select><label>Note (optional)</label><input id="d">`;
+if(k==="transfer")b+=`<label>From</label><select id="s">${opts(a,"mc")}</select><label>To</label><select id="t">${opts(a,"em")}</select>`;
+sheet(`<h3>${cap(k)}</h3>${b}<label>Date and time</label><input id="w" type="datetime-local" value="${lcl(Date.now())}"><div class="err" id="e"></div><button class="btn" id="go" onclick="submit('${k}')">Save</button><button class="btn alt" onclick="sheet()">Cancel</button>`)}
+async function submit(k){const v=i=>$("#"+i)?$("#"+i).value:"",a=parseFloat(v("a").replace(",","."));
+if(!(a>0)){$("#e").textContent="Enter an amount.";return}const o={type:k,amount:a,desc:v("d"),at:toISO(v("w"))};
+if(k==="expense"){o.from=v("s");try{localStorage.setItem("src",o.from)}catch(e){}}
+if(k==="income")o.to=v("s")==="m"?(v("t")==="c"?"mc":"mh"):(v("t")==="c"?"wc":"wh");
+if(k==="transfer"){o.from=v("s");o.to=v("t");if(o.from===o.to){$("#e").textContent="Pick two different accounts.";return}}
+$("#go").disabled=true;const er=await post(o);if(er){$("#e").textContent=er;$("#go").disabled=false;return}sheet()}
+function adminOn(){sheet(U.hasPin?`<h3>Admin Mode</h3><label>Your admin PIN</label><input id="p" type="password" inputmode="numeric" autofocus><div class="err" id="e"></div><button class="btn" onclick="pin()">Unlock</button>`:`<h3>Create your admin PIN</h3><div class="note">Choose 4 to 8 digits. It protects editing and deleting. Keep it private.</div><label>New PIN</label><input id="p" type="password" inputmode="numeric" autofocus><div class="err" id="e"></div><button class="btn" onclick="mkpin()">Save PIN</button>`)}
+async function mkpin(){const r=await sb.rpc("set_pin",{p_pin:$("#p").value});if(r.error){$("#e").textContent=r.error.message;return}U.hasPin=true;adminOn()}
+async function pin(){const r=await sb.rpc("unlock_admin",{p_pin:$("#p").value});if(r.error){$("#e").textContent=r.error.message;return}if(!r.data){$("#e").textContent="Wrong PIN.";return}U.admin=true;U.exp=Date.now()+9e5;sheet();loadAudit()}
+async function adminOff(){await sb.rpc("lock_admin");U.admin=false;render()}
+setInterval(()=>{if(U.admin&&Date.now()>U.exp){U.admin=false;render()}},15000);
+function edit(id){const x=U.tx.find(y=>y.id===id);if(!x)return;
+sheet(`<h3>Edit ${x.type}</h3><div class="note">Entered ${dt(x.created)}. The original is kept in the audit log.</div><label>Amount</label><input id="a" inputmode="decimal" value="${x.amount}"><label>Description</label><input id="d" value="${esc(x.desc)}"><label>Date and time it happened</label><input id="w" type="datetime-local" value="${lcl(x.at)}">${x.from?`<label>From</label><select id="s">${opts(ALL,x.from)}</select>`:""}${x.to?`<label>To</label><select id="t">${opts(ALL,x.to)}</select>`:""}<label>Reason for correction</label><input id="r"><div class="err" id="e"></div><button class="btn" onclick="saveEdit('${id}')">Save correction</button><button class="btn del" onclick="del('${id}')">Delete (keeps record)</button>`)}
+async function saveEdit(id){const a=parseFloat($("#a").value);if(!(a>0)){$("#e").textContent="Enter a valid amount.";return}
+const r=await sb.rpc("edit_tx",{p_id:id,p_amount:a,p_desc:$("#d").value,p_at:toISO($("#w").value),p_from:$("#s")?$("#s").value:null,p_to:$("#t")?$("#t").value:null,p_reason:$("#r").value});
+if(r.error){$("#e").textContent=r.error.message;return}sheet();await refresh();loadAudit()}
+async function del(id){const r=await sb.rpc("delete_tx",{p_id:id,p_reason:$("#r").value});if(r.error){$("#e").textContent=r.error.message;return}sheet();await refresh();loadAudit()}
+async function setBal(){let n=0;const d=$("#bd").value+"T00:00";for(const el of document.querySelectorAll("[data-acc]")){if(el.value==="")continue;
+const r=await sb.rpc("adjust_balance",{p_account:el.dataset.acc,p_target:parseFloat(el.value.replace(",",".")),p_at:toISO(d),p_reason:$("#bn").value});if(r.error){$("#e").textContent=r.error.message;return}n++}
+await refresh();loadAudit()}
+function exportCsv(){const rows=U.tx.map(x=>[x.at,x.type,x.amount,NM[x.from]||"",NM[x.to]||"",'"'+(x.desc||"").replace(/"/g,'""')+'"',x.by,x.created,x.del].join(","));
+const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["date,type,amount,from,to,description,by,entered,deleted\n"+rows.join("\n")],{type:"text/csv"}));a.download="household-"+new Date().toISOString().slice(0,10)+".csv";a.click()}
+function row(x){const out=x.type==="expense"||(x.type==="adjustment"&&x.from),c=out?"neg":x.type==="transfer"?"neu":"pos",sg=x.type==="transfer"?"":out?"−":"+",ac=x.type==="transfer"?NM[x.from]+" → "+NM[x.to]:NM[x.from||x.to];
+return`<div class="r ${x.del?"dl":""}" ${U.admin&&!x.del?`onclick="edit('${x.id}')" style="cursor:pointer"`:""}><div><b>${esc(x.desc||cap(x.type))}</b><small>${cap(x.type)} · ${ac} · ${esc(x.by)} · ${dt(x.at)}${x.del?" · deleted":""}</small></div><span class="${c}">${sg}${f(x.amount)}</span></div>`}
+function home(){const me=bal("mc")+bal("mh"),w=bal("wc")+bal("wh");
+return`<div class="card hero"><small>Total available</small><div class="big">${f(avail())} EGP</div><small>Excludes emergency fund</small></div>
+<div class="grid"><div class="card"><div class="k">Ahmed’s balance</div><div class="big2">${f(me)}</div><div class="line"><span>Card</span><span>${f(bal("mc"))}</span></div><div class="line"><span>Cash</span><span>${f(bal("mh"))}</span></div></div>
+<div class="card"><div class="k">Zozo’s balance</div><div class="big2">${f(w)}</div><div class="line"><span>Card</span><span>${f(bal("wc"))}</span></div><div class="line"><span>Cash</span><span>${f(bal("wh"))}</span></div></div></div>
+<div class="card"><div class="k">Emergency fund</div><div class="big2">${f(bal("em"))}</div></div>
+<h3>Recent activity</h3><div class="card">${sorted(live().filter(x=>x.type!=="opening")).slice(0,8).map(row).join("")||'<div class="note">No transactions yet. Tap + to add one.</div>'}</div>`}
+function filt(){let L=sorted(U.tx.filter(x=>U.admin||!x.del));if(U.flt!=="all")L=L.filter(x=>x.type===U.flt);if(U.who!=="all")L=L.filter(x=>x.by===U.who);if(U.acc!=="all")L=L.filter(x=>x.from===U.acc||x.to===U.acc);if(U.q)L=L.filter(x=>x.desc.toLowerCase().includes(U.q.toLowerCase()));return L.map(row).join("")||'<div class="note">No transactions match.</div>'}
+function hist(){const ch=[["all","All"],["expense","Expenses"],["income","Income"],["transfer","Transfers"]].map(c=>`<button class="chip ${U.flt===c[0]?"on":""}" onclick="U.flt='${c[0]}';render()">${c[1]}</button>`).join("");
+return`<h3 style="margin-top:0">History</h3><div class="fl">${ch}</div><input placeholder="Search description" value="${esc(U.q)}" oninput="U.q=this.value;$('#hl').innerHTML=filt()" style="margin-bottom:8px"><div class="grid"><select onchange="U.who=this.value;render()"><option value="all">Everyone</option><option ${U.who==="Ahmed"?"selected":""}>Ahmed</option><option ${U.who==="Zozo"?"selected":""}>Zozo</option></select><select onchange="U.acc=this.value;render()"><option value="all">All accounts</option>${opts(ALL,U.acc)}</select></div><div class="card" id="hl">${filt()}</div>${U.admin?'<div class="note">Admin Mode: tap a row to correct or delete it.</div>':""}`}
+function stats(m){const L=live().filter(x=>mk(x.at)===m),sm=fn=>L.filter(fn).reduce((s,x)=>s+x.amount,0),[y,mo]=m.split("-"),end=new Date(+y,+mo,1).toISOString(),inc=sm(x=>x.type==="income"),ex=sm(x=>x.type==="expense");
+return{inc,ex,net:inc-ex,sv:L.filter(x=>x.type==="transfer").reduce((s,x)=>s+(x.to==="em"?x.amount:0)-(x.from==="em"?x.amount:0),0),n:L.filter(x=>["income","expense","transfer"].includes(x.type)).length,close:avail(end),em:bal("em",end)}}
+function ana(){const ms=[...new Set([...live().map(x=>mk(x.at)),mk(new Date())])].sort().reverse();if(!U.m||!ms.includes(U.m))U.m=ms[0];const s=stats(U.m),ln=(a,b,c)=>`<div class="line"><span>${a}</span><span class="${c||""}">${b}</span></div>`;
+return`<h3 style="margin-top:0">Analytics</h3><select onchange="U.m=this.value;render()" style="margin-bottom:12px">${ms.map(m=>`<option ${m===U.m?"selected":""}>${m}</option>`).join("")}</select><div class="card"><div class="k">Household, ${U.m}</div>${ln("Income","+"+f(s.inc),"pos")}${ln("Expenses","−"+f(s.ex),"neg")}${ln("Net cash flow",f(s.net),s.net>=0?"pos":"neg")}${ln("Moved to emergency fund",f(s.sv))}${ln("Transactions",s.n)}${ln("Closing available",f(s.close))}${ln("Emergency fund",f(s.em))}</div>`}
+function setg(){const A=U.audit.map(a=>{const b=a.before||{},n=a.after||{},who=(U.tx.find(t=>t.id===a.tx_id)||{}).by;return`<div class="r"><div><b>${cap(a.action)}</b><small>${dt(a.at)}${a.reason?" · "+esc(a.reason):""}${a.action==="adjust"?`<br>${NM[n.account]}: ${f(n.was)} → ${f(n.now)}`:`<br>Was: ${f(b.amount)} on ${dt(b.occurred_at)} “${esc(b.description)}”`}${a.action==="edit"?`<br>Now: ${f(n.amount)} on ${dt(n.occurred_at)} “${esc(n.description)}”`:""}</small></div></div>`}).join("");
+return`<h3 style="margin-top:0">Set balances</h3><div class="card"><div class="note">For first-time setup or to correct a balance. Leave a field empty to keep it.</div>${ACC.map(a=>`<label>${a[1]} (now ${f(bal(a[0]))})</label><input data-acc="${a[0]}" inputmode="decimal">`).join("")}<label>Date</label><input id="bd" type="date" value="${lcl(Date.now()).slice(0,10)}"><label>Note</label><input id="bn" value="Opening balance"><div class="err" id="e"></div><button class="btn" onclick="setBal()">Apply</button></div>
+<button class="btn alt" onclick="exportCsv()">Export everything (CSV)</button><h3>Audit log</h3><div class="card">${A||'<div class="note">No corrections yet.</div>'}</div>`}
+function render(){const A=$("#app");if(!U.ready){A.innerHTML='<div class="note" style="padding-top:80px;text-align:center">Loading…</div>';return}
+if(!U.me){A.innerHTML=`<div style="padding-top:70px;text-align:center"><div class="big2">Our money</div><div class="k" style="margin:6px 0 22px">Sign in</div><div style="text-align:left"><label>Email</label><input id="em" type="email" autocomplete="username" autocapitalize="none"><label>Password</label><input id="pw" type="password" autocomplete="current-password"></div><div class="err" id="e">${esc(U.bad||"")}</div><button class="btn" onclick="signin()">Sign in</button></div>`;return}
+if(!U.admin&&U.tab==="set")U.tab="home";const t=U.tab,pg=t==="home"?home():t==="hist"?hist():t==="ana"?ana():setg(),nav=[["home","Dashboard"],["hist","History"],["ana","Analytics"],...(U.admin?[["set","Settings"]]:[])];
+A.innerHTML=`<div class="top"><b>Our money</b><div><button class="chip" onclick="signout()">${U.me} · sign out</button> <button class="chip ${U.admin?"on":""}" onclick="${U.admin?"adminOff()":"adminOn()"}">Admin</button></div></div>${U.err?`<div class="banner">${esc(U.err)}</div>`:""}${U.admin?'<div class="banner"><span><b>Admin Mode is on.</b> Edits and deletes are logged.</span><button class="chip" onclick="adminOff()">Exit</button></div>':""}${pg}<button class="fab" aria-label="Add transaction" onclick="choose()">+</button><nav>${nav.map(n=>`<button class="${t===n[0]?"on":""}" onclick="U.tab='${n[0]}';render();${n[0]==="set"?"loadAudit()":""}">${n[1]}</button>`).join("")}</nav>`}
+(()=>{const c=document.createElement("canvas");c.width=c.height=180;const x=c.getContext("2d");x.fillStyle="#0e5c4a";x.fillRect(0,0,180,180);x.fillStyle="#fff";x.font="bold 72px system-ui";x.textAlign="center";x.textBaseline="middle";x.fillText("E£",90,96);$("#ic").href=c.toDataURL()})();
+if(typeof supabase==="undefined"){U.ready=true;U.bad="Couldn’t load the app. Check your internet and reload.";render()}else boot();
+</script></body></html>
