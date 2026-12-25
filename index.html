@@ -74,8 +74,8 @@ async function post(o){if(U.busy)return"Saving…";U.busy=true;
 const r=await sb.rpc("add_tx",{p_type:o.type,p_amount:o.amount,p_from:o.from||null,p_to:o.to||null,p_desc:o.desc||"",p_at:o.at,p_client:U.cid,p_override:!!o.from&&U.ov===o.from});U.busy=false;
 if(r.error){const m=r.error.message;if(U.admin&&/Not enough/.test(m)){U.ov=o.from;return m+". Tap Save again to override (admin)."}return m}
 U.ov=null;await refresh();return null}
-function choose(){sheet(`<h3>New transaction</h3><button class="btn" style="background:var(--neg);color:#fff" onclick="form('expense')">Expense</button><button class="btn" style="background:var(--pos);color:#fff" onclick="form('income')">Income</button><button class="btn alt" onclick="form('transfer')">Transfer</button>`)}
-function form(k){U.cid=crypto.randomUUID();U.ov=null;const a=ACC.map(x=>x[0]),mine=U.me==="Ahmed";let src="";try{src=localStorage.getItem("src")}catch(e){}
+function choose(){sheet(`<h3>New transaction</h3><button class="btn" style="background:var(--neg);color:#fff" onclick="openForm('expense')">Expense</button><button class="btn" style="background:var(--pos);color:#fff" onclick="openForm('income')">Income</button><button class="btn alt" onclick="openForm('transfer')">Transfer</button>`)}
+function openForm(k){U.cid=crypto.randomUUID();U.ov=null;const a=ACC.map(x=>x[0]),mine=U.me==="Ahmed";let src="";try{src=localStorage.getItem("src")}catch(e){}
 let b=`<label>${k==="expense"?"Paid":"Amount"} (EGP)</label><input id="a" inputmode="decimal" placeholder="0" autofocus>`;
 if(k==="expense")b+=`<label>For (optional)</label><input id="d" placeholder="Coffee, Uber, Rent…"><label>Payment source</label><select id="s">${opts(["mc","mh","wc","wh","em"],src||(mine?"mc":"wc"))}</select>`;
 if(k==="income")b+=`<label>Received by</label><select id="s"><option value="m" ${mine?"selected":""}>Ahmed</option><option value="w" ${mine?"":"selected"}>Zozo</option></select><label>Into</label><select id="t"><option value="c">Card</option><option value="h">Cash</option></select><label>Note (optional)</label><input id="d">`;
